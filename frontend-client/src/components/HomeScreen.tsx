@@ -176,25 +176,25 @@ export function HomeScreen({
       <DotGridAurora className="opacity-50" />
 
       {/* Top Status & Action Header */}
-      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0D0F14]/95 px-5 py-3 backdrop-blur-md">
+      <header className="relative z-30 flex shrink-0 items-center justify-between gap-2.5 border-b border-white/[0.07] bg-[#0D0F14]/95 px-4 py-2.5 backdrop-blur-md">
         {/* Left: Brand, Station & Player */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <img
             src={state.logoUrl || './assets/topg_logo.png'}
             alt="Top G"
-            className="h-9 w-9 rounded-lg object-contain"
+            className="h-8 w-8 shrink-0 rounded-lg object-contain"
           />
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-extrabold tracking-wider text-[#F3F4F6]">TOP G</span>
-            <span className="rounded-md border border-[#FF7A00]/35 bg-[#FF7A00]/12 px-2 py-0.5 text-xs font-bold text-[#FF7A00]">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="hidden text-xs font-extrabold tracking-wider text-[#F3F4F6] xl:inline">TOP G</span>
+            <span className="shrink-0 rounded-md border border-[#FF7A00]/35 bg-[#FF7A00]/12 px-2 py-0.5 text-[11px] font-bold text-[#FF7A00]">
               <DecryptedText text={state.pcName} speed={22} />
             </span>
             <span className="text-neutral-600">&bull;</span>
-            <span className="max-w-[140px] truncate text-sm font-semibold text-neutral-200">
+            <span className="max-w-[110px] truncate text-xs font-semibold text-neutral-200">
               {session?.customer || 'Player'}
             </span>
             {session?.tier && (
-              <span className="rounded bg-white/5 px-2 py-0.5 text-[11px] font-medium text-neutral-400">
+              <span className="shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400">
                 {session.tier === 'WalkIn' && session.mode === 'Fixed' ? 'Ticket' : session.tier}
               </span>
             )}
@@ -202,47 +202,47 @@ export function HomeScreen({
         </div>
 
         {/* Center Telemetry Strip: Countdown Timer + Used ₹ + Remaining ₹ */}
-        <div className="flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#111318] px-4 py-1.5">
+        <div className="flex shrink-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#111318] px-3 py-1.5">
           <div className="flex items-center gap-2">
-            <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider ${pillBadge.cls}`}>
+            <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${pillBadge.cls}`}>
               {pillBadge.label}
             </span>
-            <span className={`font-mono-tabular text-lg font-extrabold tracking-wide ${timerColor}`}>
+            <span className={`font-mono-tabular text-base font-extrabold tracking-wide ${timerColor}`}>
               {session?.timerText || '--:--:--'}
             </span>
           </div>
 
-          <div className="h-5 w-px bg-white/10" />
+          <div className="h-4 w-px bg-white/10" />
 
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">Used:</span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">Used:</span>
             <CountUpCurrency
               value={session?.amountInr ?? 0}
-              className="text-sm font-bold text-[#FF7A00]"
+              className="text-xs font-bold text-[#FF7A00]"
             />
           </div>
 
-          <div className="h-5 w-px bg-white/10" />
+          <div className="h-4 w-px bg-white/10" />
 
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">Remaining:</span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">Rem:</span>
             {session?.remainingBalanceInr != null ? (
               <CountUpCurrency
                 value={session.remainingBalanceInr}
-                className="text-sm font-bold text-[#10B981]"
+                className="text-xs font-bold text-[#10B981]"
               />
             ) : (
-              <span className="font-mono-tabular text-xs font-semibold text-neutral-400">Open Tab</span>
+              <span className="font-mono-tabular text-xs font-semibold text-neutral-400">Open</span>
             )}
           </div>
         </div>
 
         {/* Right Quick Action Strip */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setSnacksOpen(true)}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-3 text-xs font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-2.5 text-[11px] font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
           >
             <UtensilsCrossed className="h-3.5 w-3.5 text-[#FF7A00]" />
             <span>Order Snacks</span>
@@ -251,7 +251,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={() => setSwitchOpen(true)}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-3 text-xs font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-2.5 text-[11px] font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
           >
             <ArrowRightLeft className="h-3.5 w-3.5 text-[#FF7A00]" />
             <span>Switch PC</span>
@@ -263,7 +263,7 @@ export function HomeScreen({
               setChatOpen(true);
               onOpenChat();
             }}
-            className="relative flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-3 text-xs font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
+            className="relative flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-2.5 text-[11px] font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60 hover:text-[#FF7A00]"
           >
             <MessageSquare className="h-3.5 w-3.5 text-[#FF7A00]" />
             <span>Chat</span>
@@ -280,7 +280,7 @@ export function HomeScreen({
             <button
               type="button"
               onClick={() => setAccountOpen((v) => !v)}
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#111318] px-3 text-xs font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60"
+              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-[#111318] px-2.5 text-[11px] font-bold text-[#F3F4F6] transition hover:border-[#FF7A00]/60"
             >
               <UserCog className="h-3.5 w-3.5 text-neutral-300" />
               <span>Account</span>
@@ -339,7 +339,7 @@ export function HomeScreen({
             <button
               type="button"
               onClick={() => setConfirmEnd(true)}
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#FF7A00]/40 bg-[#FF7A00]/15 px-3 text-xs font-bold text-[#FF7A00] transition hover:bg-[#FF7A00] hover:text-[#090A0D]"
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#FF7A00]/40 bg-[#FF7A00]/15 px-2.5 text-[11px] font-bold text-[#FF7A00] transition hover:bg-[#FF7A00] hover:text-[#090A0D]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>End Session</span>

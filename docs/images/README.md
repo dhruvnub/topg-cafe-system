@@ -1,17 +1,15 @@
 # Screenshots
 
-Add these PNG files here (use test data only; no real names, keys, or IP addresses):
+Live captures of **Top G Gaming Cafe OS** (generated against Demo Sandbox data with zero real credentials or customer PII):
 
-| File | What to capture |
+| File | Screen |
 |---|---|
-| `01-dashboard.png` | Dashboard page with the KPI cards and charts |
-| `02-computers.png` | Computers page with at least one PC in use |
-| `03-seat-map.png` | Seat Map page |
-| `04-pos.png` | Point of Sale with items in the order |
-| `05-inventory.png` | Inventory page |
-| `06-chat-activity.png` | Chat or Activity page |
-| `07-lock-screen.png` | Customer lock screen |
-| `08-session-widget.png` | The session widget during a session |
-| `09-member-portal.png` | Member portal on a phone-sized window |
-
-Tip: press **Win + Shift + S**, drag to select, then paste into Paint and save as PNG.
+| `01-dashboard.png` | Analytics Dashboard & Revenue Trend (`₹`) |
+| `02-computers.png` | Floor Map with Slide-Over `StationDrawer` (`PC-01`) |
+| `03-seat-map.png` | Live Floor Map (`PC-01..08`, `PS5-01..02`, Desk Orders & 6-Digit Voucher Bar) |
+| `04-pos.png` | Counter Point-of-Sale & Stock Grid |
+| `05-inventory.png` | Inventory Management, Inline Edit & Stock-In |
+| `06-chat-activity.png` | Real-Time Counter ↔ Station Chat |
+| `07-lock-screen.png` | Top G Desktop Client Lock Screen (WPF + WebView2) |
+| `08-session-widget.png` | Top G Client Non-Topmost Game Hub & Live Balance Telemetry |
+| `09-member-portal.png` | Mobile Desk QR & Member Wallet Portal (`/portal/`) |

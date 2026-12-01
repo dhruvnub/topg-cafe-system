@@ -18,7 +18,7 @@ export function DotGridAurora({ className = '' }: { className?: string }) {
 }
 
 /**
- * ReactBits-inspired SpotlightCard with cursor-tracking Top G orange glow (#FF7A00 at ~10%)
+ * SpotlightCard with cursor-tracking Top G orange glow (#FF7A00 at ~10%)
  * updated directly via CSS variables without React re-renders.
  */
 export function SpotlightCard({

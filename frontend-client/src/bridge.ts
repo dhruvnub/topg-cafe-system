@@ -220,7 +220,31 @@ export const topgBridge = {
 
   async getInitialState(): Promise<ClientState> {
     const host = getNative();
-    if (!host) return DEFAULT_STATE;
+    if (!host) {
+      const demoMode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('demo') : null;
+      if (demoMode === 'home') {
+        return {
+          ...DEFAULT_STATE,
+          view: 'home',
+          serverConnected: true,
+          session: {
+            token: 'demo-session',
+            mode: 'Wallet',
+            customer: 'shadow_op',
+            tier: 'VIP',
+            purchasedMinutes: 300,
+            remainingMinutes: 259.25,
+            elapsedMinutes: 40.75,
+            amountInr: 40,
+            remainingBalanceInr: 260,
+            paused: false,
+            lowTime: false,
+            timerText: '04:19:15'
+          }
+        };
+      }
+      return { ...DEFAULT_STATE, serverConnected: true, testMode: false };
+    }
     try {
       const raw = await host.getInitialState();
       return JSON.parse(raw) as ClientState;
@@ -233,10 +257,16 @@ export const topgBridge = {
     const host = getNative();
     if (!host) {
       return [
-        { id: 'demo-val', title: 'VALORANT', category: 'Games', subtitle: 'Riot Games', iconDataUri: '', isRunning: false },
+        { id: 'demo-val', title: 'VALORANT', category: 'Games', subtitle: 'Riot Games', iconDataUri: '', isRunning: true },
         { id: 'demo-cs2', title: 'Counter-Strike 2', category: 'Games', subtitle: 'Steam', iconDataUri: '', isRunning: false },
+        { id: 'demo-apex', title: 'Apex Legends', category: 'Games', subtitle: 'Steam', iconDataUri: '', isRunning: false },
+        { id: 'demo-gta5', title: 'Grand Theft Auto V', category: 'Games', subtitle: 'Epic Games', iconDataUri: '', isRunning: false },
+        { id: 'demo-lol', title: 'League of Legends', category: 'Games', subtitle: 'Riot Games', iconDataUri: '', isRunning: false },
+        { id: 'demo-fn', title: 'Fortnite', category: 'Games', subtitle: 'Epic Games', iconDataUri: '', isRunning: false },
         { id: 'demo-ghub', title: 'Logitech G HUB', category: 'Mouse & Gear', subtitle: 'Mouse & Gear', iconDataUri: '', isRunning: false },
-        { id: 'demo-chrome', title: 'Google Chrome', category: 'Apps', subtitle: 'Browser', iconDataUri: '', isRunning: false }
+        { id: 'demo-razer', title: 'Razer Synapse', category: 'Mouse & Gear', subtitle: 'Mouse & Gear', iconDataUri: '', isRunning: false },
+        { id: 'demo-chrome', title: 'Google Chrome', category: 'Apps', subtitle: 'Browser', iconDataUri: '', isRunning: false },
+        { id: 'demo-discord', title: 'Discord', category: 'Apps', subtitle: 'Voice & Chat', iconDataUri: '', isRunning: true }
       ];
     }
     try {
