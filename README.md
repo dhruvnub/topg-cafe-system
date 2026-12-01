@@ -18,7 +18,8 @@
 </p>
 
 > **Live Interactive Demo vs. LAN Production:**  
-> Deploying this repository on **Vercel** ([`vercel.json`](vercel.json)) runs the **Top G Counter OS** web dashboard and **Mobile Desk QR Portal** (`/portal/?demo=1&station=PC-01`) in an interactive in-memory showcase (`PC-01..PC-08`, `PS5-01..02`, live countdowns, `TGXXXX` vouchers, and snack ordering) so anyone can test the interface directly in the browser.  
+> **[Launch Live Counter OS Demo](https://topg-cafe.vercel.app)** &bull; **[Launch Mobile Desk QR Portal Demo](https://topg-cafe.vercel.app/portal/?demo=1&station=PC-01)**  
+> Deploying this repository on **Vercel** ([`vercel.json`](vercel.json)) runs the **Top G Counter OS** web dashboard and **Mobile Desk QR Portal** in an interactive in-memory showcase (`PC-01..PC-08`, `PS5-01..02`, live countdowns, `TGXXXX` vouchers, and snack ordering) so anyone can test the interface directly in the browser.  
 > In a live cafe, the **ASP.NET Core 8 + SQLite WAL + SignalR** server runs locally as the **`TopGServer`** Windows Service (`TCP 5000` / `UDP 5001`), while customer rigs run the native **WPF + Edge WebView2** desktop client (`TopG.Client.exe`).
 
 ---
