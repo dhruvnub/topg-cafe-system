@@ -1,5 +1,5 @@
 ﻿using Xunit;
-namespace MAGNOS.Server.Tests;
+namespace TopG.Server.Tests;
 
 public class PricingTests
 {

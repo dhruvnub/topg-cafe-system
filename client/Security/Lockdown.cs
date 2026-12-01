@@ -18,7 +18,7 @@ using System.Windows.Threading;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Win32;
 
-namespace MAGNOS.Client;
+namespace TopG.Client;
 
 // Disables Task Manager for the current Windows user while the client runs (real mode only).
 static class Lockdown

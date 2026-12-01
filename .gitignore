@@ -3,6 +3,7 @@ obj/
 dist/
 release/
 stage/
+backups/
 *.db
 *.db-shm
 *.db-wal
@@ -10,6 +11,7 @@ wallpaper.bin
 wallpaper.type
 *.user
 .vs/
+.vercel/
 update.ps1
 TestResults/
-TestResults/
+node_modules/

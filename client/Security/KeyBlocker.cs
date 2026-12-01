@@ -18,7 +18,7 @@ using System.Windows.Threading;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Win32;
 
-namespace MAGNOS.Client;
+namespace TopG.Client;
 
 // Blocks Win key, Alt+Tab, Alt+Esc, Alt+F4, Alt+Space, Ctrl+Esc (and Ctrl+Shift+Esc) while alive.
 class KeyBlocker : IDisposable

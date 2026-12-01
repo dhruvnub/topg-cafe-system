@@ -1,100 +1,90 @@
 # Architecture
 
 ## Overview
-One **server** owns all state (customers, sessions, money, stock). Everything else is a thin front end that talks to it.
+One **Top G Server** (`ASP.NET Core 8` + `SQLite WAL`) owns all authoritative state: stations, active sessions, pro-rata billing, vouchers, desk orders, inventory, and shift audits. Every client and web UI is a thin, reactive surface talking to the server over HTTP and SignalR.
 
 ```mermaid
 flowchart LR
-  subgraph SERVER["Server PC (Windows service)"]
-    API["ASP.NET Core API + static dashboard"]
-    HUB["SignalR hub /hub"]
-    BILL["Billing service (every 15 s)"]
-    DISC["UDP discovery :5001"]
-    DB[("SQLite")]
+  subgraph SERVER["Top G Server (Windows Service — TCP 5000 / UDP 5001)"]
+    API["ASP.NET Core Minimal APIs + Static Counter OS & Portal"]
+    HUB["SignalR Hub (/hub)"]
+    BILL["BillingService (15s authoritative tick)"]
+    DISC["UDP Discovery (:5001 TOPG?)"]
+    DB[("SQLite WAL (topg.db)")]
   end
-  STAFF["Staff browser (dashboard)"] -- "HTTP + admin key" --> API
-  MEMBER["Member phone (portal)"] -- "HTTP + bearer token" --> API
-  CLIENT["Customer PC (WPF client)"] -- "HTTP + client key" --> API
-  CLIENT <-- "WebSocket" --> HUB
-  CLIENT -. "UDP broadcast" .-> DISC
+
+  COUNTER["Counter OS Web UI (React + Tailwind + GSAP)"] -- "HTTP (X-Admin-Key) + WebSocket" --> API
+  PORTAL["Desk QR & Member Portal (/portal/)"] -- "HTTP + Bearer Token" --> API
+  KIOSK["Customer PC (WPF + WebView2 Kiosk Client)"] -- "HTTP (X-Client-Key)" --> API
+  KIOSK <-- "SignalR WebSocket" --> HUB
+  KIOSK -. "UDP Broadcast TOPG?" .-> DISC
+
   API --- DB
   BILL --- DB
   BILL --> HUB
   API --> HUB
 ```
 
-## Who talks to whom
-| Caller | Authenticates with | Used for |
+## Authentication & Callers
+| Caller | Authenticates with | Capabilities |
 |---|---|---|
-| Staff dashboard | `X-Admin-Key` header | everything under `/api/admin/*` |
-| Customer client | `X-Client-Key` header (shared secret) | register, start/end session, chat, activity, wallpaper |
-| Customer client | same key as a query value | SignalR connection |
-| Member portal | `Authorization: Bearer <token>` (12 h, in memory) | balance and history; optional Google sign-in |
+| Counter OS Web UI (`/`) | `X-Admin-Key` header (+ SignalR `adminKey`) | Floor Map, sessions, vouchers, desk orders, shift audit, POS, inventory, backups, remote commands |
+| Customer Kiosk Client (`TopG.Client.exe`) | `X-Client-Key` header (+ SignalR query key) | Station registration, login/voucher redemption, session transfer, chat, foreground activity, audio/wallpaper sync |
+| Desk QR & Member Portal (`/portal/`) | Public station/menu/rates + `Bearer <token>` (12h) | Desk snack ordering (`?station=PC-01`), live station timer, rate card, member wallet & history |
 
-## A session, step by step
+## Session & Voucher Lifecycle
 ```mermaid
 sequenceDiagram
-  participant C as Client PC
-  participant S as Server
-  participant B as Billing service
-  C->>S: POST /api/session/start (username, password)
-  S-->>C: token and minutes the wallet can buy
-  loop every 15 seconds
-    B->>S: compute remaining time from the server clock
-    S-->>C: State(remaining, elapsed, amount, paused) over SignalR
+  participant P as Player (Kiosk Client)
+  participant S as Top G Server
+  participant B as BillingService (15s)
+  P->>S: POST /api/session/start OR /api/client/redeem-ticket (TGXXXX)
+  S-->>P: Session token + purchased minutes
+  loop Every 15 seconds
+    B->>S: Recompute remaining/elapsed from server UTC clock
+    S-->>P: SignalR State(remaining, elapsed, amount, paused)
   end
-  B-->>C: Command Lock "Your time has run out." when remaining reaches 0
-  C->>S: POST /api/session/end
-  S-->>C: total charged
+  B-->>P: Command Lock ("Your time has run out.") when remaining == 0
+  P->>S: POST /api/session/end + local scripts/Reset-Session.ps1 cleanup
+  S-->>P: Final settled amount (INR)
 ```
-Staff-started sessions (open time / set time) skip the login step: the dashboard calls the server, which sends `StartSession` to that PC over SignalR.
+Staff-started sessions (`Open`, `Fixed`, or Console sessions like `PS5-01`) are triggered from the Counter OS `StationDrawer` and pushed immediately over SignalR.
 
-## Billing model
-- A **pricing rule** is `(tier, minutes, price)`. Tiers: WalkIn, Member, VIP.
-- `Engine.Price` applies the largest rules first, then charges leftover time pro-rata at the smallest rule's per-minute rate. Time is counted in whole minutes.
-- Three session modes: **Open** (pay at the end), **Fixed** (prepaid, price stored at start), **Wallet** (member; charged to the wallet at the end, never below zero).
-- `Engine.Affordable` converts a wallet balance into minutes (capped at 24 hours); the billing service locks the PC when a wallet or prepaid session hits zero.
-- Pausing stores `PausedAt` and accumulates `PausedSeconds`; elapsed time excludes both.
+## Billing Model
+- **Pricing rules:** `(Tier, Minutes, Price)` in `₹` (`en-IN`). Tiers: `WalkIn`, `Member`, `VIP`.
+- **Pro-rata engine (`Engine.Price`):** Applies largest matching package rules first, then bills leftover minutes pro-rata at the smallest rule's per-minute rate.
+- **Session modes:** **Open** (pay on stop), **Fixed** (prepaid timed or voucher), **Wallet** (member balance settled on end, floored at `₹0.00`).
+- **Atomic transfers:** `POST /api/sessions/transfer` moves an active session between two stations inside a single database transaction, preserving elapsed time, paused state, and billing accuracy.
 
-## Data model
-```mermaid
-erDiagram
-  USER ||--o{ SESSION : "has"
-  PC ||--o{ SESSION : "hosts (by name)"
-  PRICING_RULE }o--|| SESSION : "prices (by tier)"
-  PRODUCT ||--o{ STOCK_IN : "restocked by"
-  SUPPLIER ||--o{ STOCK_IN : "supplies"
-  USER ||--o{ TXN : "top-ups"
-  PC ||--o{ CHAT_MSG : "chat"
-  PC ||--o{ ACTIVITY_LOG : "activity"
-  SALE { int Id decimal Total string Payment string ItemsJson }
-  USER { int Id string Username decimal Wallet string Tier string Email }
-  SESSION { int Id string Mode datetime StartedAt datetime EndedAt decimal Amount }
-```
+## Customer PC Protection & Post-Session Hygiene
+1. **Standard Windows account** (`Customer`) cannot modify system files or install drivers.
+2. **Read-only program folder** (`C:\TopG\Client` ACL grants `RX` only to `Users`).
+3. **Registry restrictions** disable Task Manager, `cmd.exe`, PowerShell, `regedit`, Run dialog, and Control Panel.
+4. **Win32 low-level keyboard hook** blocks `Win`, `Alt+Tab`, `Alt+Esc`, `Alt+F4`, `Alt+Space`, and `Ctrl+Esc` while locked.
+5. **Watchdog Scheduled Task (`TopG Client`)** starts at logon and restarts `TopG.Client.exe` within 1 minute on failure/exit.
+6. **Staff escape hatch:** `Ctrl + Shift + F12` + Admin Key (verified by server).
+7. **Post-session reset (`scripts/Reset-Session.ps1`):** Closes games/browsers, clears Steam/Riot/Discord login tokens, wipes Chrome/Edge profiles, clears Downloads and non-shortcut Desktop items, and resets default audio output and monitor refresh rate.
 
-## Customer PC protection
-Layers, from strongest to weakest:
-1. Customers sign in to a **Standard Windows account** (cannot install software or edit protected folders).
-2. The client folder is **read-only** for that account.
-3. Per-user policies disable Task Manager, Run, Command Prompt, PowerShell, Registry Editor, and Control Panel.
-4. A **low-level keyboard hook** blocks the Windows key, Alt+Tab, Alt+Esc, Alt+F4, Alt+Space, and Ctrl+Esc on the lock screen.
-5. A **scheduled task** relaunches the client within a minute if it is closed; a mutex keeps a single instance.
-6. **Staff exit**: Ctrl + Shift + F12 plus the admin key, verified by the server.
-
-## Code map
-```
+## Code Map
+```text
 server/
-  Program.cs      HTTP endpoints (client, admin) and startup
-  Extras.cs       inventory, POS, chat, activity, member portal, schema upgrader
-  Engine.cs       pricing and time maths (pure, unit tested)
-  Hub.cs          SignalR hub, Billing (settle/push), BillingService (15 s tick)
-  Discovery.cs    UDP server discovery
-  Models.cs       EF Core entities and DbContext
-  wwwroot/        dashboard and member portal (plain JS)
+  Program.cs           Minimal APIs (auth, sessions, stations, vouchers, orders, shift audit)
+  CafeServices.cs      StationService, TicketService, OrderService, ShiftReportService, TransferService
+  Extras.cs            Inventory, POS, suppliers, chat, activity, portal APIs, Schema.Upgrade
+  Engine.cs            Pure pricing and session time maths (unit tested)
+  Hub.cs               SignalR CafeHub, Billing settle/push, 15s BillingService
+  Discovery.cs         UDP :5001 discovery responder (TOPG? -> TOPG|<port>)
+  Models.cs            EF Core SQLite WAL entities and AppDb
+  wwwroot/             Compiled Counter OS bundle + /portal/index.html + /assets/
+frontend/              React 18 + TypeScript + Tailwind v4 + GSAP Counter OS source
+frontend-client/       React + TypeScript WebView2 Kiosk Launcher & Lock Screen UI
 client/
-  Program.cs      entry point (single instance)
-  Core/           Controller (connection, sessions, chat, activity), models
-  Security/       lock-down policies, keyboard hook
-  Ui/             lock screen, session widget, chat, dialogs, staff message
-  Native/         foreground-window lookup
+  Program.cs           Single-instance WPF host entry point
+  Core/                Controller, InstalledAppsScanner, TopGHostBridge, Models
+  Security/            Windows lock-down policies & low-level keyboard hook
+  Ui/                  MainWebWindow (WebView2), TopGTheme, TrayIcon, ChatWindow, Dialogs, Assets/
+  Native/              MasterAudio (CoreAudio COM) & foreground window monitor
+scripts/               Reset-Session.ps1 & reset-session.config.json
+installer/             install-server.ps1, install-client.ps1, uninstall.ps1, Terminate.bat
+tests/Server.Tests/    xUnit tests (pricing, billing, vouchers, orders, transfers, schema upgrades)
 ```

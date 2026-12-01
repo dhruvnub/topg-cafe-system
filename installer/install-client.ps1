@@ -16,13 +16,13 @@ if (-not (Test-Path "$PSScriptRoot\client")) { throw "Run this script from the e
 
 function Find-Server {
   $u = New-Object Net.Sockets.UdpClient; $u.EnableBroadcast = $true
-  $b = [Text.Encoding]::ASCII.GetBytes("MAGNOS?")
+  $b = [Text.Encoding]::ASCII.GetBytes("TOPG?")
   [void]$u.Send($b, $b.Length, "255.255.255.255", 5001)
   $u.Client.ReceiveTimeout = 3000
   try {
     $ep = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
     $r = [Text.Encoding]::ASCII.GetString($u.Receive([ref]$ep))
-    if ($r -like "MAGNOS|*") { return "http://$($ep.Address):$($r.Split('|')[1])" }
+    if ($r -like "TOPG|*") { return "http://$($ep.Address):$($r.Split('|')[1])" }
   } catch {} finally { $u.Close() }
   return $null
 }
@@ -35,41 +35,41 @@ function Set-Setting($xml, [string]$key, [string]$value) {
 
 # Applies the customer restrictions (no Run box, cmd, PowerShell, regedit, Control Panel, Task Manager) to a user profile file.
 function Set-Restrictions([string]$hive) {
-  cmd /c "reg unload HKU\OCRestr >nul 2>&1"
-  cmd /c "reg load HKU\OCRestr `"$hive`" >nul 2>&1"
+  cmd /c "reg unload HKU\TopGRestr >nul 2>&1"
+  cmd /c "reg load HKU\TopGRestr `"$hive`" >nul 2>&1"
   if ($LASTEXITCODE -ne 0) { Write-Warning "Could not load $hive (is that user signed in?). Skipped."; return }
   try {
-    $sys = "HKU\OCRestr\Software\Microsoft\Windows\CurrentVersion\Policies\System"
-    $exp = "HKU\OCRestr\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+    $sys = "HKU\TopGRestr\Software\Microsoft\Windows\CurrentVersion\Policies\System"
+    $exp = "HKU\TopGRestr\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
     reg add $sys /v DisableTaskMgr /t REG_DWORD /d 1 /f | Out-Null
     reg add $sys /v DisableRegistryTools /t REG_DWORD /d 1 /f | Out-Null
     reg add $exp /v NoRun /t REG_DWORD /d 1 /f | Out-Null
     reg add $exp /v NoControlPanel /t REG_DWORD /d 1 /f | Out-Null
     reg add $exp /v DisallowRun /t REG_DWORD /d 1 /f | Out-Null
     $i = 1; foreach ($n in 'powershell.exe','powershell_ise.exe','pwsh.exe','taskkill.exe','regedit.exe','wmic.exe','mmc.exe') { reg add "$exp\DisallowRun" /v $i /t REG_SZ /d $n /f | Out-Null; $i++ }
-    reg add "HKU\OCRestr\Software\Policies\Microsoft\Windows\System" /v DisableCMD /t REG_DWORD /d 2 /f | Out-Null
+    reg add "HKU\TopGRestr\Software\Policies\Microsoft\Windows\System" /v DisableCMD /t REG_DWORD /d 2 /f | Out-Null
   } finally {
     [gc]::Collect(); Start-Sleep 2
-    cmd /c "reg unload HKU\OCRestr >nul 2>&1"
+    cmd /c "reg unload HKU\TopGRestr >nul 2>&1"
   }
 }
 
 if ($ServerUrl -eq "") {
-  Write-Host "Looking for the server on the network..."
+  Write-Host "Looking for the Top G server on the network..."
   $ServerUrl = Find-Server
   if (-not $ServerUrl) { throw "Server not found. Is it running, and on the same network? You can pass -ServerUrl http://SERVER-IP:5000" }
   Write-Host "Found server: $ServerUrl" -ForegroundColor Green
 }
 
-$dest = "C:\MAGNOS\Client"
-Get-Process MAGNOS.Client -ErrorAction SilentlyContinue | Stop-Process -Force
+$dest = "C:\TopG\Client"
+Get-Process TopG.Client -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 1
 New-Item -ItemType Directory -Force $dest | Out-Null
 icacls $dest /reset /T /C | Out-Null            # make sure we can write before re-locking
 Copy-Item "$PSScriptRoot\client\*" $dest -Recurse -Force
 
-$cfgFile = "$dest\MAGNOS.Client.dll.config"
-if (-not (Test-Path $cfgFile)) { $cfgFile = "$dest\MAGNOS.Client.exe.config" }
+$cfgFile = "$dest\TopG.Client.dll.config"
+if (-not (Test-Path $cfgFile)) { $cfgFile = "$dest\TopG.Client.exe.config" }
 [xml]$x = Get-Content $cfgFile
 Set-Setting $x "ServerUrl" $ServerUrl
 Set-Setting $x "ClientKey" $ClientKey
@@ -77,7 +77,7 @@ Set-Setting $x "ClientName" $ClientName
 Set-Setting $x "TestMode" ($(if ($TestMode) { "True" } else { "False" }))
 $x.Save($cfgFile)
 
-$taskName = "MAGNOS Client"
+$taskName = "TopG Client"
 if ($SetupCustomer) {
   $acct = Get-LocalUser -Name $CustomerName -ErrorAction SilentlyContinue
   if (-not $acct) {
@@ -95,20 +95,26 @@ if ($SetupCustomer) {
   $prof = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
   if ($prof -and -not $prof.Loaded) { Set-Restrictions (Join-Path $prof.LocalPath "NTUSER.DAT") }
 
-  # Start at the Customer's logon, and relaunch within a minute if it is ever closed.
-  Remove-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name MAGNOSClient -ErrorAction SilentlyContinue
-  $a = New-ScheduledTaskAction -Execute "$dest\MAGNOS.Client.exe"
+  # Start at the Customer's logon, and auto-restart within 1 minute on failure or unexpected close (watchdog resilience).
+  Remove-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name TopGClient -ErrorAction SilentlyContinue
+  $a = New-ScheduledTaskAction -Execute "$dest\TopG.Client.exe" -WorkingDirectory $dest
   $t1 = New-ScheduledTaskTrigger -AtLogOn -User $CustomerName
   $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650)
   $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$CustomerName" -LogonType Interactive
-  $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
+  $s = New-ScheduledTaskSettingsSet `
+    -MultipleInstances IgnoreNew `
+    -StartWhenAvailable `
+    -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries `
+    -RestartCount 999 `
+    -RestartInterval (New-TimeSpan -Minutes 1) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero)
   Register-ScheduledTask -TaskName $taskName -Action $a -Trigger @($t1, $t2) -Principal $p -Settings $s -Force | Out-Null
   Write-Host "`nCustomer PC set up. Sign out, then sign in as '$CustomerName' to see the lock screen." -ForegroundColor Green
   Write-Host "Staff exit on the lock screen: Ctrl+Shift+F12, then the admin key."
 } else {
-  Set-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name MAGNOSClient -Value "`"$dest\MAGNOS.Client.exe`""
+  Set-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name TopGClient -Value "`"$dest\TopG.Client.exe`""
   Write-Host "`nClient installed. It starts at every sign-in." -ForegroundColor Green
 }
-if ($StartNow) { Start-Process "$dest\MAGNOS.Client.exe" }
+if ($StartNow) { Start-Process "$dest\TopG.Client.exe" }
 if (-not $TestMode -and -not $SetupCustomer) { Write-Host "Tip: use -TestMode to try the client without the full-screen lock." }
-

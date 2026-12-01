@@ -13,7 +13,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.8" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\server\MAGNOS.Server.csproj" />
+    <ProjectReference Include="..\..\server\TopG.Server.csproj" />
   </ItemGroup>
 </Project>
 

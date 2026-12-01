@@ -1,69 +1,374 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Member Portal</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Top G Gaming Cafe — Desk Portal</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--text:#1b2433;--muted:#6b7587;--line:#e4e8f0;--brand:#2f6df6}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--text:#e8ecf5;--muted:#8d97ab;--line:#26304a}}
+:root{--bg:#090A0D;--card:#12141A;--elev:#181B24;--line:#222632;--text:#F3F4F6;--muted:#9CA3AF;--brand:#FF7A00;--brand-h:#FF922B;--ok:#10B981;--warn:#F59E0B;--bad:#EF4444}
 [hidden]{display:none!important}*{box-sizing:border-box}
-body{margin:0;font:15px system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
-main{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:22px;color:var(--brand);margin:8px 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
-input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin:6px 0;font-size:16px}
-.btn{padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;cursor:pointer}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;width:100%}
-.big{font-size:32px;font-weight:700}.muted{color:var(--muted)}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:560px;margin:0 auto;padding:14px 14px 36px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.top-l{display:flex;align-items:center;gap:10px}
+.top-l img{height:34px;width:auto;border-radius:6px;object-fit:contain}
+.top-l b{font-size:15px;letter-spacing:.05em;color:var(--brand);display:block}
+.top-l small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);margin:5px 0;font-size:15px}
+input:focus,select:focus{outline:none;border-color:var(--brand)}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--elev);color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#090A0D}
+.btn.primary:hover{background:var(--brand-h)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.big{font-size:32px;font-weight:800;letter-spacing:.02em}.mono{font-family:ui-monospace,Consolas,monospace}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.badge{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--elev);color:var(--muted);border:1px solid var(--line)}
+.badge.Active,.badge.Occupied,.badge.Delivered{background:rgba(16,185,129,.15);color:var(--ok);border-color:rgba(16,185,129,.4)}
+.badge.LowTime,.badge.Paused,.badge.Pending,.badge.Demo{background:rgba(245,158,11,.15);color:var(--warn);border-color:rgba(245,158,11,.45)}
+.badge.Cancelled,.badge.Offline{background:rgba(239,68,68,.14);color:var(--bad);border-color:rgba(239,68,68,.35)}
+.badge.Available{background:rgba(59,130,246,.14);color:#93C5FD;border-color:rgba(59,130,246,.35)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.tab{padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;text-align:center;cursor:pointer}
+.tab.on{background:rgba(255,122,0,.15);border-color:var(--brand);color:var(--brand)}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.rate-box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.rate-box b{color:var(--brand);display:block;margin-bottom:6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.rate-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
+.rate-row:last-child{border-bottom:none}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
-#msg{color:#d97706;min-height:20px;margin:6px 0}
+#msg{color:var(--brand);min-height:18px;margin:4px 0 8px;font-size:13px;font-weight:600}
 </style></head><body><main>
-<h1>Member Portal</h1>
-<div id="msg"></div>
-<div id="login" class="card">
-  <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
-  <input id="p" type="password" placeholder="Password" autocomplete="current-password">
-  <button class="btn primary" id="go">Log in</button>
-  <div id="g" style="margin-top:12px;display:flex;justify-content:center"></div>
+<div class="top">
+  <div class="top-l">
+    <img src="/assets/topg_logo.png" alt="Top G Gaming Cafe">
+    <div><b>TOP G GAMING CAFE</b><small>Player Desk Portal</small></div>
+  </div>
+  <div class="row" style="gap:6px">
+    <span class="badge Demo" id="demoBadge" hidden>DEMO</span>
+    <span class="badge" id="stBadge" hidden></span>
+  </div>
 </div>
-<div id="acct" hidden>
-  <div class="card"><div class="muted" id="who"></div><div class="big" id="wallet"></div><div class="muted" id="left"></div></div>
-  <div class="card"><b>Change password</b>
-    <input id="op" type="password" placeholder="Old password" autocomplete="current-password">
-    <input id="np" type="password" placeholder="New password (min 4)" autocomplete="new-password">
-    <button class="btn primary" id="cp">Save password</button>
-    <div class="muted" id="gnote" hidden style="margin-top:6px">Signed in with Google? Leave the old password empty to set a password for logging in at the PCs.</div></div>
-  <div class="card"><b>Recent sessions</b><table id="ses"></table></div>
-  <div class="card"><b>Top-ups</b><table id="top"></table></div>
-  <button class="btn" id="out">Log out</button>
+<div id="msg"></div>
+
+<div id="stationCard" class="card" hidden>
+  <div class="row"><b id="stName" style="font-size:16px"></b><span class="badge" id="stStatus"></span></div>
+  <div class="big mono" id="stTimer" style="margin:8px 0 4px;color:var(--ok)">--:--</div>
+  <div class="muted" id="stMeta">Checking desk session...</div>
+</div>
+
+<div class="tabs" id="navTabs">
+  <button class="tab on" data-tab="snacks">Order Snacks</button>
+  <button class="tab" data-tab="rates">Rate Card</button>
+  <button class="tab" data-tab="wallet">Member Wallet</button>
+</div>
+
+<div id="tab-snacks">
+  <div id="noDeskNote" class="card" hidden>
+    <b>Scan a Desk QR Code</b>
+    <div class="muted" style="margin-top:4px">Open this portal with <code>?station=PC-01</code> or sign in on the Member Wallet tab while seated to order snacks directly to your station.</div>
+  </div>
+  <div id="orderSection" hidden>
+    <div class="card">
+      <div class="row"><h3>Snacks &amp; Drinks</h3><span class="badge" id="deskTarget"></span></div>
+      <input id="search" placeholder="Search cold drinks, Maggi, snacks...">
+      <div class="menu" id="menu"></div>
+    </div>
+    <div class="card">
+      <h3>Your Desk Order</h3>
+      <div id="cartRows" class="muted" style="margin:6px 0">Tap items above to add to your tray.</div>
+      <div class="row" style="margin:10px 0"><span>Total Payable</span><b class="big" style="font-size:24px;color:var(--brand)" id="cartTotal">&#8377;0.00</b></div>
+      <select id="payMethod">
+        <option value="Cash">Cash (Pay on delivery)</option>
+        <option value="UPI">UPI (Scan at desk)</option>
+        <option value="Wallet">Member Wallet (requires sign-in)</option>
+      </select>
+      <input id="orderNote" placeholder="Note (e.g. extra spicy, no ice)">
+      <button class="btn primary full" id="placeBtn" style="margin-top:6px">Send Order to Counter</button>
+    </div>
+    <div class="card">
+      <h3>Live Orders — <span id="ordDeskLabel"></span></h3>
+      <table id="ordList"></table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-rates" hidden>
+  <div class="card">
+    <h3>Top G Rate Card (INR)</h3>
+    <div class="rates" id="rateGrid"><div class="muted">Loading rates...</div></div>
+    <div class="muted" style="margin-top:10px;font-size:12px">Leftover open-tab time is billed pro-rata per minute at your tier rate.</div>
+  </div>
+</div>
+
+<div id="tab-wallet" hidden>
+  <div id="acct" class="card" hidden>
+    <div class="row"><div class="muted" id="who"></div><button class="btn" id="out">Log out</button></div>
+    <div class="big" id="wallet" style="color:var(--brand);margin:6px 0"></div>
+    <div class="muted" id="left"></div>
+  </div>
+  <div id="loginCard" class="card">
+    <h3>Member Sign-In</h3>
+    <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
+    <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn primary full" id="go" style="margin-top:6px">Sign In</button>
+  </div>
+  <div id="memberExtras" hidden>
+    <div class="card"><h3>Recent Sessions</h3><table id="ses"></table></div>
+    <div class="card"><h3>Top-Ups</h3><table id="top"></table></div>
+    <div class="card"><h3>Change Password</h3>
+      <input id="op" type="password" placeholder="Old password" autocomplete="current-password">
+      <input id="np" type="password" placeholder="New password (min 4)" autocomplete="new-password">
+      <button class="btn primary full" id="cp">Save Password</button>
+    </div>
+  </div>
 </div>
 </main>
 <script>
 const $=s=>document.querySelector(s);
-const peso=n=>'\u20B1'+Number(n||0).toFixed(2);
-const dur=m=>Math.floor(m/60)+'h '+(m%60)+'m';
+const inr=n=>'\u20B9'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dur=m=>{m=Math.max(0,Math.floor(m||0));return Math.floor(m/60)+'h '+(m%60)+'m'};
+const timerFmt=m=>{if(m==null)return'--:--';const sec=Math.max(0,Math.floor(m*60));const h=Math.floor(sec/3600),mn=Math.floor((sec%3600)/60),s=sec%60;return(h>0?h+':':'')+String(mn).padStart(2,'0')+':'+String(s).padStart(2,'0')};
 const fdt=i=>new Date(i).toLocaleString([],{month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+const params=new URLSearchParams(location.search);
+let station=(params.get('station')||'').trim();
+const isStaticShowcase=location.hostname.endsWith('.vercel.app')||params.get('demo')==='1';
+let demoActive=false;
+if(isStaticShowcase&&!station)station='PC-01';
 let token=sessionStorage.getItem('pt')||'';
+let stData=null,stFetchedAt=0,menuItems=[],cart=[];
+const demoMenu=[
+  {id:1,name:'Red Bull 250ml',category:'Energy Drinks',price:125,stock:18},
+  {id:2,name:'Classic Masala Maggi',category:'Hot Snacks',price:65,stock:24},
+  {id:3,name:'Cold Coffee',category:'Beverages',price:95,stock:14},
+  {id:4,name:'Peri Peri Fries',category:'Hot Snacks',price:110,stock:12},
+  {id:5,name:'Monster Ultra',category:'Energy Drinks',price:130,stock:10},
+  {id:6,name:'Lays Classic',category:'Chips',price:30,stock:28}
+];
+const demoRates=[
+  {tier:'WalkIn',minutes:30,price:40},{tier:'WalkIn',minutes:60,price:70},{tier:'WalkIn',minutes:120,price:130},{tier:'WalkIn',minutes:180,price:180},
+  {tier:'Member',minutes:60,price:60},{tier:'Member',minutes:120,price:110},{tier:'Member',minutes:300,price:250},
+  {tier:'VIP',minutes:60,price:90},{tier:'VIP',minutes:120,price:170},{tier:'VIP',minutes:300,price:400}
+];
+const demoOrders=[
+  {id:104,stationName:station||'PC-01',itemsJson:JSON.stringify([{qty:1,name:'Red Bull 250ml'},{qty:1,name:'Classic Masala Maggi'}]),total:190,paymentMethod:'UPI',status:'Pending'}
+];
+let demoWallet=420;
+
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===btn));
+  ['snacks','rates','wallet'].forEach(t=>$('#tab-'+t).hidden=btn.dataset.tab!==t);
+});
+
+function enableDemo(){
+  demoActive=true;
+  $('#demoBadge').hidden=false;
+}
+
+function demoCall(path,method,body){
+  if(path==='/rates')return demoRates;
+  if(path==='/menu')return demoMenu;
+  if(path.startsWith('/station/')){
+    const nm=decodeURIComponent(path.slice(9))||'PC-01';
+    return{name:nm,stationType:nm.startsWith('PS5')?'Console':'PC',status:'Occupied',session:{customer:'Aarav (Demo)',tier:'Member',mode:'Fixed',elapsed:34,remaining:86,paused:false}};
+  }
+  if(path.startsWith('/orders?'))return demoOrders.filter(o=>o.stationName===station);
+  if(path==='/orders'&&method==='POST'){
+    let tot=0;const its=[];
+    for(const it of body.items){
+      const p=demoMenu.find(x=>x.id===it.productId);
+      if(p){p.stock=Math.max(0,p.stock-it.qty);tot+=p.price*it.qty;its.push({qty:it.qty,name:p.name});}
+    }
+    if(body.paymentMethod==='Wallet')demoWallet=Math.max(0,demoWallet-tot);
+    const ord={id:105+demoOrders.length,stationName:body.stationName,itemsJson:JSON.stringify(its),total:tot,paymentMethod:body.paymentMethod,status:'Pending'};
+    demoOrders.unshift(ord);
+    return ord;
+  }
+  if(path==='/login'&&method==='POST')return{token:'demo-portal-token'};
+  if(path==='/me'){
+    const now=Date.now();
+    return{username:($('#u').value||'aarav_gg'),fullName:'Aarav Sharma (Demo)',tier:'Member',wallet:demoWallet,minutesLeft:Math.floor(demoWallet),sessions:[{at:new Date(now-1800000).toISOString(),pc:station||'PC-01',minutes:60,active:true,amount:0},{at:new Date(now-86400000).toISOString(),pc:'PC-03',minutes:120,active:false,amount:110}],topups:[{at:new Date(now-172800000).toISOString(),paymentMethod:'UPI',amount:500}]};
+  }
+  if(path==='/change-password'&&method==='POST')return{ok:true};
+  return{};
+}
+
 async function call(path,method='GET',body){
-  const r=await fetch('/api/portal'+path,{method,headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined});
-  const t=await r.text();if(!r.ok)throw new Error(r.status===401&&token?'Please log in again.':(t||'Error '+r.status));return t?JSON.parse(t):{}}
+  if(demoActive)return demoCall(path,method,body);
+  try{
+    const r=await fetch('/api/portal'+path,{method,headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined});
+    const ct=r.headers.get('content-type')||'';
+    const t=await r.text();
+    if(isStaticShowcase&&(!r.ok||ct.includes('text/html'))){enableDemo();return demoCall(path,method,body);}
+    if(!r.ok)throw new Error(r.status===401&&token?'Please log in again.':(t||'Error '+r.status));
+    return t?JSON.parse(t):{};
+  }catch(e){
+    if(isStaticShowcase){enableDemo();return demoCall(path,method,body);}
+    throw e;
+  }
+}
 function say(t){$('#msg').textContent=t||''}
 function rows(el,head,data){el.replaceChildren();const h=document.createElement('tr');head.forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});el.append(h);
-  data.forEach(r=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement('td');td.textContent=c;tr.append(td)});el.append(tr)})}
+  data.forEach(r=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement('td');if(c instanceof Node)td.append(c);else td.textContent=c;tr.append(td)});el.append(tr)})}
+
+function renderStationTimer(){
+  if(!stData)return;
+  $('#stationCard').hidden=false;
+  $('#stName').textContent=stData.name+' ('+(stData.stationType||'PC')+')';
+  const s=stData.session;
+  if(!s){
+    $('#stStatus').textContent=stData.status;$('#stStatus').className='badge '+stData.status;
+    $('#stTimer').textContent=stData.status==='Offline'?'OFFLINE':'READY';
+    $('#stTimer').style.color=stData.status==='Offline'?'var(--bad)':'var(--muted)';
+    $('#stMeta').textContent=stData.status==='Offline'?'Station is currently offline.':'No active session on this desk.';
+    return;
+  }
+  const dtMin=(Date.now()-stFetchedAt)/60000;
+  const paused=!!s.paused;
+  const el=paused?s.elapsed:(s.elapsed+dtMin);
+  const rem=s.remaining==null?null:(paused?s.remaining:Math.max(0,s.remaining-dtMin));
+  const low=!paused&&rem!=null&&rem<5;
+  $('#stStatus').textContent=paused?'Paused':low?'Low Time':'Active';
+  $('#stStatus').className='badge '+(paused?'Paused':low?'LowTime':'Active');
+  $('#stTimer').textContent=(rem!=null?timerFmt(rem)+' LEFT':timerFmt(el)+' USED')+(paused?' (PAUSED)':'');
+  $('#stTimer').style.color=(paused||low)?'var(--warn)':'var(--ok)';
+  $('#stMeta').textContent=s.customer+' \u2022 '+s.tier+' / '+s.mode+' \u2022 Elapsed '+timerFmt(el);
+}
+
+async function loadStation(){
+  if(!station){$('#noDeskNote').hidden=false;return}
+  $('#noDeskNote').hidden=true;
+  $('#stBadge').hidden=false;$('#stBadge').textContent=station;
+  $('#orderSection').hidden=false;
+  $('#deskTarget').textContent='Seat: '+station;
+  $('#ordDeskLabel').textContent=station;
+  try{
+    stData=await call('/station/'+encodeURIComponent(station));
+    stFetchedAt=Date.now();
+    renderStationTimer();
+  }catch(e){
+    $('#stationCard').hidden=false;$('#stName').textContent=station;$('#stStatus').textContent='Unknown';
+    $('#stTimer').textContent='--:--';$('#stMeta').textContent=e.message;
+  }
+}
+
+async function loadRates(){
+  try{
+    const list=await call('/rates');
+    const tiers=[...new Set(list.map(r=>r.tier))];
+    const box=$('#rateGrid');box.replaceChildren();
+    if(!tiers.length){box.textContent='No pricing rules configured.';return}
+    tiers.forEach(t=>{
+      const card=document.createElement('div');card.className='rate-box';
+      const hd=document.createElement('b');hd.textContent=t;card.append(hd);
+      list.filter(r=>r.tier===t).forEach(r=>{
+        const row=document.createElement('div');row.className='rate-row';
+        const d=document.createElement('span');d.textContent=dur(r.minutes);
+        const p=document.createElement('span');p.textContent=inr(r.price);p.style.fontWeight='700';
+        row.append(d,p);card.append(row);
+      });
+      box.append(card);
+    });
+  }catch(e){}
+}
+
+function renderMenu(){
+  const q=($('#search').value||'').toLowerCase();
+  const box=$('#menu');box.replaceChildren();
+  menuItems.filter(p=>!q||(p.name+p.category).toLowerCase().includes(q)).forEach(p=>{
+    const card=document.createElement('div');card.className='item';
+    const b=document.createElement('b');b.textContent=p.name;
+    const cat=document.createElement('div');cat.className='muted';cat.textContent=(p.category||'Snack')+' \u2022 '+p.stock+' left';
+    const foot=document.createElement('div');foot.className='row';
+    const pr=document.createElement('b');pr.style.color='var(--brand)';pr.textContent=inr(p.price);
+    const btn=document.createElement('button');btn.className='btn primary';btn.style.padding='6px 10px';btn.textContent=p.stock>0?'+ Add':'Out';
+    btn.disabled=p.stock<=0;
+    btn.onclick=()=>{
+      const cur=cart.find(c=>c.productId===p.id);
+      if(cur){if(cur.qty<p.stock)cur.qty++;else say('Max stock reached for '+p.name);}
+      else cart.push({productId:p.id,name:p.name,price:p.price,qty:1,stock:p.stock});
+      renderCart();
+    };
+    foot.append(pr,btn);card.append(b,cat,foot);box.append(card);
+  });
+}
+
+function renderCart(){
+  const box=$('#cartRows');
+  if(!cart.length){box.textContent='Tap items above to add to your tray.';$('#cartTotal').textContent=inr(0);return}
+  box.replaceChildren();
+  let sum=0;
+  cart.forEach(c=>{
+    sum+=c.price*c.qty;
+    const r=document.createElement('div');r.className='row';r.style.marginBottom='6px';
+    const lbl=document.createElement('span');lbl.textContent=c.name+' ('+inr(c.price)+')';
+    const ctrl=document.createElement('span');ctrl.style.display='inline-flex';ctrl.style.gap='6px';ctrl.style.alignItems='center';
+    const m=document.createElement('button');m.className='btn';m.style.padding='4px 10px';m.textContent='-';m.onclick=()=>{c.qty--;if(c.qty<=0)cart=cart.filter(x=>x!==c);renderCart()};
+    const q=document.createElement('b');q.textContent=String(c.qty);
+    const p=document.createElement('button');p.className='btn';p.style.padding='4px 10px';p.textContent='+';p.onclick=()=>{if(c.qty<c.stock)c.qty++;renderCart()};
+    ctrl.append(m,q,p);r.append(lbl,ctrl);box.append(r);
+  });
+  $('#cartTotal').textContent=inr(sum);
+}
+
+async function loadMenuAndOrders(){
+  try{
+    menuItems=await call('/menu');
+    cart=cart.filter(c=>{const live=menuItems.find(m=>m.id===c.productId);if(!live||live.stock<=0)return false;c.stock=live.stock;c.price=live.price;c.name=live.name;if(c.qty>live.stock)c.qty=live.stock;return c.qty>0;});
+    renderMenu();
+    renderCart();
+  }catch(e){}
+  if(!station)return;
+  try{
+    const ords=await call('/orders?station='+encodeURIComponent(station));
+    rows($('#ordList'),['#','Items','Total','Pay','Status'],ords.map(o=>{
+      let items='';try{items=JSON.parse(o.itemsJson).map(i=>(i.Qty??i.qty)+'x '+(i.Name??i.name)).join(', ')}catch(e){}
+      const b=document.createElement('span');b.className='badge '+o.status;b.textContent=o.status;
+      return['#'+o.id,items,inr(o.total),o.paymentMethod,b];
+    }));
+  }catch(e){}
+}
+
 async function loadMe(){
   const m=await call('/me');
-  $('#login').hidden=true;$('#acct').hidden=false;
-  $('#who').textContent=m.fullName||m.username;$('#wallet').textContent=peso(m.wallet);
-  $('#left').textContent=m.tier+' rate \u2022 about '+dur(m.minutesLeft)+' of time';
-  $('#gnote').hidden=!m.google;
-  rows($('#ses'),['Date','PC','Time','Amount'],m.sessions.map(s=>[fdt(s.at),s.pc,dur(s.minutes),s.active?'In use':peso(s.amount)]));
-  rows($('#top'),['Date','Amount'],m.topups.map(t=>[fdt(t.at),peso(t.amount)]))}
+  $('#loginCard').hidden=true;$('#acct').hidden=false;$('#memberExtras').hidden=false;
+  $('#who').textContent=(m.fullName||m.username)+' \u2022 '+m.tier;
+  $('#wallet').textContent=inr(m.wallet);
+  $('#left').textContent='About '+dur(m.minutesLeft)+' remaining at '+m.tier+' rate';
+  const activeSes=m.sessions.find(s=>s.active);
+  if(!station&&activeSes){station=activeSes.pc;loadStation();loadMenuAndOrders();}
+  rows($('#ses'),['Date','Station','Time','Amount'],m.sessions.map(s=>[fdt(s.at),s.pc,dur(s.minutes),s.active?'Active':inr(s.amount)]));
+  rows($('#top'),['Date','Method','Amount'],m.topups.map(t=>[fdt(t.at),t.paymentMethod||'Cash',inr(t.amount)]));
+}
+
 function signedIn(t){token=t;sessionStorage.setItem('pt',t);say('');return loadMe().catch(e=>say(e.message))}
 $('#go').onclick=async()=>{try{say('');const r=await call('/login','POST',{username:$('#u').value,password:$('#p').value});$('#p').value='';await signedIn(r.token)}catch(e){say(e.message)}};
 $('#p').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#cp').onclick=async()=>{try{await call('/change-password','POST',{oldPassword:$('#op').value,newPassword:$('#np').value});$('#op').value='';$('#np').value='';say('Password changed.')}catch(e){say(e.message)}};
-$('#out').onclick=()=>{token='';sessionStorage.removeItem('pt');$('#acct').hidden=true;$('#login').hidden=false;say('')};
+$('#out').onclick=()=>{token='';sessionStorage.removeItem('pt');$('#acct').hidden=true;$('#memberExtras').hidden=true;$('#loginCard').hidden=false;say('')};
+$('#search').oninput=renderMenu;
+$('#placeBtn').onclick=async()=>{
+  if(!station){say('Scan a desk QR code (?station=PC-01) first.');return}
+  if(!cart.length){say('Add at least one item.');return}
+  const method=$('#payMethod').value;
+  if(method==='Wallet'&&!token){say('Sign in on the Member Wallet tab to pay with Wallet.');return}
+  try{
+    say('');
+    const ord=await call('/orders','POST',{stationName:station,items:cart.map(c=>({productId:c.productId,qty:c.qty})),paymentMethod:method,note:$('#orderNote').value});
+    cart=[];$('#orderNote').value='';renderCart();
+    menuItems=await call('/menu');renderMenu();
+    await loadMenuAndOrders();
+    if(token)await loadMe();
+    say('Order #'+ord.id+' sent to counter ('+inr(ord.total)+')!');
+  }catch(e){say(e.message)}
+};
+
+loadRates();
+loadStation();
+loadMenuAndOrders();
 if(token)loadMe().catch(()=>{token='';sessionStorage.removeItem('pt')});
-// Google sign-in appears only when the admin has set a Google client ID on the server
-call('/config').then(c=>{if(!c.googleClientId)return;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
-  s.onload=()=>{google.accounts.id.initialize({client_id:c.googleClientId,callback:async r=>{try{const t=await call('/google','POST',{credential:r.credential});await signedIn(t.token)}catch(e){say(e.message)}}});
-    google.accounts.id.renderButton($('#g'),{theme:'outline',size:'large',text:'signin_with'})};document.head.append(s)}).catch(()=>{});
+setInterval(renderStationTimer,1000);
+setInterval(()=>{loadMenuAndOrders();if(station)loadStation()},3000);
 </script></body></html>

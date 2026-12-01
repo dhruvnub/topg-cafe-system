@@ -1,42 +1,29 @@
-﻿using System.IO;
-using System.Configuration;
-using System.Diagnostics;
-using System.Globalization;
-using System.Net;
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
-using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.Win32;
 
-namespace MAGNOS.Client;
+namespace TopG.Client;
 
 class ChatWindow : Window
 {
     public event Func<string, Task>? SendRequested;
     readonly StackPanel _list = new();
     readonly ScrollViewer _sv;
-    readonly TextBox _box = new() { Height = 30, VerticalContentAlignment = VerticalAlignment.Center };
+    readonly TextBox _box = new() { VerticalContentAlignment = VerticalAlignment.Center };
 
     public ChatWindow()
     {
-        Title = "Chat with staff"; Width = 320; Height = 380; Topmost = true; ShowInTaskbar = false;
+        Title = "Top G Counter Chat"; Width = 330; Height = 390; Topmost = true; ShowInTaskbar = false;
+        Background = TopGTheme.SlateCard; Foreground = TopGTheme.Text;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Left = SystemParameters.WorkArea.Right - 340; Top = 200;
-        _sv = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var send = new Button { Content = "Send", Width = 64, Margin = new Thickness(6, 0, 0, 0) };
-        send.Click += async (_, _) => await Send();
+        Left = SystemParameters.WorkArea.Right - 350; Top = 180;
+        _sv = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = TopGTheme.Obsidian };
+        TopGTheme.StyleInput(_box, height: 34, fontSize: 13);
+        var send = TopGTheme.PrimaryButton("Send", async (_, _) => await Send(), 34);
+        send.Width = 68;
+        send.Margin = new Thickness(6, 0, 0, 0);
         _box.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await Send(); };
-        var bottom = new DockPanel { Margin = new Thickness(6) };
+        var bottom = new DockPanel { Margin = new Thickness(8) };
         DockPanel.SetDock(send, Dock.Right);
         bottom.Children.Add(send); bottom.Children.Add(_box);
         var root = new Grid();
@@ -58,11 +45,16 @@ class ChatWindow : Window
 
     public void Add(string who, string text)
     {
-        _list.Children.Add(new TextBlock { Text = who + ": " + text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 4, 8, 4) });
+        _list.Children.Add(new TextBlock
+        {
+            Text = who + ": " + text,
+            Foreground = who == "Staff" ? TopGTheme.Orange : TopGTheme.Text,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(10, 5, 10, 5)
+        });
         _sv.ScrollToEnd();
     }
 
     public void Reset() { _list.Children.Clear(); Hide(); }
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { e.Cancel = true; Hide(); }
 }
-

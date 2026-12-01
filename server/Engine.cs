@@ -1,4 +1,4 @@
-﻿namespace MAGNOS.Server;
+﻿namespace TopG.Server;
 
 public static class Engine
 {

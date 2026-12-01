@@ -1,0 +1,29 @@
+{
+  "hidePatterns": [
+    "uninstall",
+    "unins000",
+    "setup",
+    "readme",
+    "release notes",
+    "manual",
+    "help",
+    "documentation",
+    "website",
+    "troubleshooting",
+    "crash",
+    "bug report",
+    "diagnostics",
+    "redistributable",
+    "directx",
+    "vulkan",
+    "topg",
+    "topg.client",
+    "top g client",
+    "powershell",
+    "command prompt",
+    "terminal",
+    "registry editor",
+    "task manager"
+  ],
+  "pinnedApps": []
+}

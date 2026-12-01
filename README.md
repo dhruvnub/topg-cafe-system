@@ -1,95 +1,219 @@
-﻿# MAGNOS
+﻿<div align="center">
+  <img src="server/wwwroot/assets/topg_logo.png" alt="Top G Gaming Cafe OS" width="120" />
+  <h1>Top G Gaming Cafe OS</h1>
+  <p><strong>Self-hosted, offline-first operating system for gaming cafes, esports arenas, and console lounges.</strong></p>
+  <p><em>Zero external CDNs. Authoritative server billing in &#8377; (INR). Built on .NET 8, SQLite WAL, SignalR, React, and WPF + WebView2.</em></p>
+</div>
 
-**Management And Governance Network Operations System**
+---
 
-*Monitor every machine. Manage every transaction. Monetize every minute.*
+> **Vercel Interactive Showcase vs. LAN Infrastructure:**  
+> Deploying this repository on **Vercel** (`vercel.json`) hosts the **Top G Counter OS** web interface (and `/portal/` Desk QR preview) in **Interactive Demo Mode**—an in-memory sandbox with simulated `PC-01..PC-08` & `PS5-01..02` stations, live countdowns, Desk QR snack orders, and `TGXXXX` vouchers so recruiters and operators can explore the full Counter OS without a local backend.  
+> In production inside a cafe, the **ASP.NET Core 8 + SQLite WAL + SignalR** server runs as a Windows Service (`TopGServer`) on the counter PC, while customer rigs run the **WPF + WebView2** Kiosk Client (`TopG.Client.exe`).
 
-Free, open-source computer rental management, point of sale, and real-time monitoring for internet cafe and gaming shops, on Windows.
+![Top G Counter OS Dashboard](docs/images/01-dashboard.png)
 
-> Independent project, not affiliated with any commercial cafÃ©-management product.
+---
 
-[![CI](https://github.com/jrdpimentel/MAGNOS/actions/workflows/ci.yml/badge.svg)](https://github.com/jrdpimentel/MAGNOS/actions/workflows/ci.yml)
+## System Architecture
 
-![Dashboard](docs/images/01-dashboard.png)
+One authoritative **Top G Server** owns all state—clocks, pro-rata billing, wallets, vouchers, desk orders, inventory, and SQLite persistence. Counter browsers, player phones, and gaming PCs stay synchronized in real time over SignalR WebSockets and UDP broadcast auto-discovery.
 
-## What it does
-A cafe owner installs the **server** on one PC and the **client** on every customer PC. Staff run the business from a web dashboard; customers get a lock screen and a timer; members check their balance from their phone.
+```mermaid
+flowchart LR
+  subgraph WEB["Counter & Player Web Surfaces (Offline-First Bundles)"]
+    COUNTER["Counter OS Web UI<br/>(React 18 + Tailwind v4 + GSAP)"]
+    PORTAL["Mobile Desk QR & Wallet Portal<br/>(/portal/?station=PC-01)"]
+  end
 
-| | |
+  subgraph SERVER["Top G LAN Server (ASP.NET Core 8 — Windows Service)"]
+    API["Minimal APIs<br/>(/api/admin/*, /api/portal/*, /api/*)"]
+    HUB["SignalR Hub (/hub)"]
+    BILL["BillingService<br/>(15s Authoritative Tick)"]
+    DISC["UDP Discovery (:5001)<br/>TOPG? -> TOPG|5000"]
+    DB[("SQLite WAL<br/>(topg.db)")]
+  end
+
+  subgraph KIOSK["Customer Gaming PC (WPF + WebView2)"]
+    LOCK["Lock Screen & Game Launcher<br/>(TopGHostBridge + InstalledAppsScanner)"]
+    HOOK["Win32 Lock-Down & Watchdog<br/>(Keyboard Hook + TopG Client Task)"]
+    HYGIENE["Audio & Session Reset<br/>(MasterAudio + Reset-Session.ps1)"]
+  end
+
+  COUNTER <-- "HTTP (X-Admin-Key) + SignalR" --> API
+  PORTAL -- "HTTP + Bearer Token" --> API
+  KIOSK -- "HTTP (X-Client-Key)" --> API
+  KIOSK <-- "SignalR WebSocket" --> HUB
+  KIOSK -. "UDP Broadcast" .-> DISC
+
+  API --- DB
+  BILL --- DB
+  BILL --> HUB
+  API --> HUB
+```
+
+---
+
+## Feature Showcase
+
+### 1. Live Floor Map & Console Lounge Tracking
+- Unified view of **PC Stations (`PC-01..PC-NN`)** and **Console / Sim Stations (`PS5-01`, `SIM-01`)** with 1-second live countdowns synced to the server's 15-second SignalR tick.
+- Status badges for `Active`, `Low Time <5m` (tactical orange alert), `Paused`, `Available`, and `Offline`.
+- Slide-over **`StationDrawer`** for single-click **Timed / Open** sessions, **Pause / Resume**, **Add Time**, **Stop & Bill**, **Wake-on-LAN**, **Restart / Lock**, and **Popup Staff Messages**.
+
+### 2. Desk QR Portal (`/portal/`) & In-Client Snack Ordering
+- Players scan a station QR code (`http://SERVER-IP:5000/portal/?station=PC-01`) from their phone **or** order snacks directly inside the PC Kiosk Launcher without leaving their seat.
+- Supports **Cash**, **UPI**, and **Member Wallet** payments with live inventory stock validation.
+- Counter staff receive an instant **WebAudio chime** and a spring-animated alert alongside the persistent **`LiveOrderTicketBar`** for 1-click **Deliver** or **Cancel**.
+
+### 3. 1-Click 6-Digit Prepaid Vouchers (`TGXXXX`)
+- Generate single (`+30m`, `+1h`, `+2h`, `+3h`) or batch prepaid codes right from the top bar or the **Vouchers** page.
+- Single-use atomic redemption on the customer lock screen, plus voiding with full shift-audit visibility.
+
+### 4. Atomic PC-to-PC Session Transfer
+- Move an active session seamlessly from one station to any available station from either the Counter **`StationDrawer`** or the player's Kiosk widget.
+- Executes inside an atomic database transaction—preserving elapsed minutes, remaining time, pause state, and settled billing records.
+
+### 5. Pro-Rata Tiered Billing Engine (`₹` / `en-IN`)
+- Supports **WalkIn**, **Member**, and **VIP** rate cards with largest-package-first rule matching and pro-rata leftover per-minute calculation (`Engine.Price`).
+- Three session modes: **Open** (pay at end), **Fixed** (prepaid / voucher), and **Wallet** (deducted from member balance, floored at `₹0.00`).
+
+### 6. Real-Time Bidirectional Chat & Master Audio Control
+- Live SignalR chat between the counter and individual stations with unread notification badges.
+- Native CoreAudio COM bridge (`MasterAudio.cs`) inside the Kiosk Client for instant volume/mute control from the launcher overlay.
+
+### 7. Automated Post-Session Cleanup (`scripts/Reset-Session.ps1`)
+- Runs automatically on session end (and supports `-WhatIf` & `scripts/reset-session.config.json` overrides):
+  - Gracefully closes game launchers & browsers (`Steam`, `RiotClient`, `VALORANT`, `cs2`, `Epic`, `Battle.net`, `Discord`, `Chrome`, `Edge`, `Brave`).
+  - Clears Steam, Riot/VALORANT, and Discord local login session caches.
+  - Wipes Chrome & Edge user profiles, `Downloads/`, and non-shortcut `Desktop/` files (preserving `.lnk` / `.url`).
+  - Resets Windows default audio output, unmutes volume (`70%`), and restores monitor refresh rate using native Win32/COM calls.
+
+### 8. Shift Audit & SQLite Hot Backup
+- Cash vs. UPI vs. Wallet reconciliation across **Top-Ups**, **Ticket Sales**, **POS Checkouts**, and **Desk QR Orders**, plus a **Voided / Cancelled Transactions** audit table.
+- Built-in **SQLite Hot Backup & Snapshots** panel inside **Shift Audit** (`POST /api/admin/backup` & `GET /api/admin/backups`) for zero-downtime snapshots before closing a shift.
+
+---
+
+## Screenshots
+
+| Counter Floor & Seat Map | Analytics Dashboard |
 |---|---|
-| ![Seat map](docs/images/03-seat-map.png) | ![Point of sale](docs/images/04-pos.png) |
-| ![Lock screen](docs/images/07-lock-screen.png) | ![Member portal](docs/images/09-member-portal.png) |
+| ![Seat Map](docs/images/03-seat-map.png) | ![Analytics](docs/images/01-dashboard.png) |
 
-## Features
-- **Time and billing:** open time, set time, pause/resume, transfer to another PC; Walk-in / Member / VIP pricing; member wallets, top-ups, billing history.
-- **Staff dashboard (web):** live PC list and seat map, remote lock / restart / shutdown / message, chat, activity view, charts, dark mode, mobile friendly.
-- **Customer client:** full-screen lock screen, login and registration, session widget, chat with staff, change password, idle auto-shutdown, wallpaper sync.
-- **Shop:** point of sale, inventory with low-stock alerts, suppliers, sales report.
-- **Member portal** (`/portal/`): balance, time left, history, password change, optional Google sign-in.
-- **Easy setup:** one script per PC; clients find the server automatically on the network.
-
-## Tech stack
-| Area | Technology |
+| Point of Sale & Desk Orders | Inventory & Restock |
 |---|---|
-| Server | C# / ASP.NET Core 8 (minimal APIs), Entity Framework Core, SQLite |
-| Real time | SignalR (WebSockets) |
-| Customer client | C# / WPF (.NET 8), Win32 keyboard hook |
-| Dashboard and portal | Plain HTML, CSS, and JavaScript served by the server (no build step) |
-| Security | BCrypt password hashing, API keys, rate limiting, least-privilege Windows account |
-| Testing and CI | xUnit (about 40 tests), GitHub Actions |
-| Packaging | Self-contained .NET publish, PowerShell installers, Windows service |
+| ![POS Counter](docs/images/04-pos.png) | ![Inventory](docs/images/05-inventory.png) |
 
-## Engineering highlights
-- **The server is the source of truth for time and money.** Clients only display; they never decide what a session costs. ([why](docs/DECISIONS.md))
-- **Money logic is covered by tests:** pricing rules, pro-rata time, wallet limits, pause handling, and double-billing protection.
-- **Safe upgrades:** the server adds missing tables and columns to an existing database, and the installer keeps keys and data. Tested against an old database.
-- **Defence in depth on the customer PC:** standard Windows account, read-only program folder, blocked shortcuts and tools, a watchdog that relaunches the client, and a protected staff exit. Limits are documented honestly.
-- **Zero-config networking:** clients locate the server with a UDP broadcast and re-find it if its address changes.
+| Live Chat & Activity | Customer Lock Screen |
+|---|---|
+| ![Chat & Activity](docs/images/06-chat-activity.png) | ![Lock Screen](docs/images/07-lock-screen.png) |
 
-Read more: [Architecture](docs/ARCHITECTURE.md) | [Design decisions and trade-offs](docs/DECISIONS.md) | [Roadmap](ROADMAP.md) | [Changelog](CHANGELOG.md)
+| Kiosk Session Widget | Mobile Desk QR & Member Portal |
+|---|---|
+| ![Session Widget](docs/images/08-session-widget.png) | ![Member Portal](docs/images/09-member-portal.png) |
 
-## Quick start
-Requirements: Windows 10 or 11 (64-bit), all PCs on the same local network. The packages include .NET.
-Ports used: TCP 5000 (dashboard and clients) and UDP 5001 (automatic server detection); the installer opens them.
+---
 
-**1. Server PC** (PowerShell as Administrator, in the extracted server package):
+## Tech Stack
 
-    powershell -ExecutionPolicy Bypass -File install-server.ps1
+| Layer | Technology |
+|---|---|
+| **Server Runtime** | C# / ASP.NET Core 8 Minimal APIs, Entity Framework Core 8, SQLite (`WAL` mode) |
+| **Real-Time & Discovery** | SignalR WebSockets (`/hub`), UDP Broadcast Responder (`:5001` `TOPG?`) |
+| **Counter OS Web UI** | React 18, TypeScript, Vite 6, Tailwind CSS v4, GSAP, Lucide Icons (bundled locally to `server/wwwroot/`) |
+| **Desk QR & Member Portal** | Zero-dependency vanilla HTML/CSS/JS (`/portal/index.html`) |
+| **Customer Kiosk Client** | C# / WPF (.NET 8 Windows), Edge WebView2, Win32 Keyboard Hook, CoreAudio COM (`MasterAudio`) |
+| **Testing & CI** | xUnit (`tests/Server.Tests/`), GitHub Actions (`.github/workflows/ci.yml` & `release.yml`) |
 
-It prints the dashboard address, an **admin key**, and a **client key**. Keep both private.
+---
 
-**2. Each customer PC** (PowerShell as Administrator, in the extracted client package):
+## Local Quick Start (Development)
 
-    powershell -ExecutionPolicy Bypass -File install-client.ps1 -ClientKey YOUR_CLIENT_KEY -SetupCustomer
+### Prerequisites
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [Node.js 20+](https://nodejs.org/) (only required when editing `frontend/` or `frontend-client/`)
 
-This finds the server, creates a standard **Customer** account, locks the program folder, applies restrictions, and starts the client for that account. Use `-TestMode` instead to try it without the full-screen lock.
+### 1. Run the Server Locally
+```powershell
+# Optional: rebuild Counter OS web bundle into server/wwwroot/
+npm --prefix frontend install
+npm --prefix frontend run build
 
-**3. Staff:** open `http://SERVER-IP:5000`, log in with the admin key, add time for a customer.
+# Start ASP.NET Core 8 server on http://localhost:5000
+dotnet run --project server/TopG.Server.csproj
+```
+Open:
+- **Counter OS:** `http://localhost:5000` (default dev admin key in `server/appsettings.json`: `CHANGE-ME-ADMIN`)
+- **Desk QR Portal:** `http://localhost:5000/portal/?station=PC-01`
 
-Staff exit on a customer PC: **Ctrl + Shift + F12** on the lock screen, then the admin key.
+### 2. Optional Frontend Hot-Reload Dev Server
+```powershell
+npm --prefix frontend run dev
+```
+Proxies `/api` and `/hub` to `http://127.0.0.1:5000` via `frontend/vite.config.ts`.
 
-## Build and test from source
-Requires the .NET 8 SDK.
+### 3. Run the Automated Test Suite
+```powershell
+dotnet test tests/Server.Tests/Server.Tests.csproj -c Release
+```
 
-    dotnet test tests/Server.Tests/Server.Tests.csproj
-    powershell -ExecutionPolicy Bypass -File build.ps1 -Version 0.1.0
+---
 
-The second command creates the two install packages in `release\`.
+## Production Release Packaging & LAN Deployment
 
-## Project layout
-    server/             ASP.NET Core server, SQLite data, billing engine, dashboard (wwwroot)
-    client/             WPF customer client (Core, Security, Ui, Native)
-    tests/Server.Tests/ xUnit tests for pricing, billing, sessions, and schema upgrades
-    installer/          install, uninstall, and customer-account setup scripts
-    docs/               architecture, decisions, setup guides
+### Build Self-Contained Windows Packages
+```powershell
+# Runs Server.Tests, publishes win-x64 self-contained binaries into dist/,
+# strips local .db files, and bundles installers + Reset-Session.ps1
+powershell -ExecutionPolicy Bypass -File build-release.ps1 -Version 1.0.0
 
-## Privacy and safety
-- Activity monitoring records only the **active program and window title** during a session, kept 14 days; no screenshots. Customers are told on the lock screen and in the widget. Check the privacy rules where you operate.
-- The server uses plain HTTP on the local network. Do not expose it to the internet; see [SECURITY.md](SECURITY.md).
-- Customers must use a Standard Windows account. The lock-down stops casual tampering, not a determined administrator.
+# Or create versioned release/*.zip archives:
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
+```
 
-Designed, tested, and maintained by **John Robert Pimentel**.
+### Deploy to Cafe Hardware
+1. **Counter Server PC** (PowerShell as Administrator inside the server package):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install-server.ps1
+   ```
+   Installs to `C:\TopG\Server`, registers the `TopGServer` Windows Service, opens firewall rules **`TopG Server HTTP 5000`** (TCP `5000`) & **`TopG Server Discovery UDP 5001`** (UDP `5001`), preserves any existing `topg.db*` and `appsettings.json`, and generates private 24-character `AdminKey` & `ClientKey` values.
 
-## License
-MIT. See [LICENSE](LICENSE).
+2. **Each Customer Gaming PC** (PowerShell as Administrator inside the client package):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install-client.ps1 -ClientKey YOUR_CLIENT_KEY -SetupCustomer
+   ```
+   Discovers the server via `TOPG?` UDP broadcast, installs to `C:\TopG\Client`, creates the standard `Customer` account with read-only ACLs and Group Policy restrictions, and registers the **`TopG Client`** Scheduled Task with automatic 1-minute watchdog restart resilience.  
+   *(Use `-TestMode` on a dev machine to run without full-screen lock-down. Staff escape hatch on the lock screen: **`Ctrl + Shift + F12`** + Admin Key.)*
 
+---
+
+## Security & Production Checklist
+
+- [ ] **Rotate default keys:** Confirm `install-server.ps1` replaced `CHANGE-ME-ADMIN` and `CHANGE-ME-CLIENT` in `C:\TopG\Server\appsettings.json`. Never commit real keys.
+- [ ] **Keep TCP 5000 on LAN only:** Do not expose port `5000` directly to the internet. If offering external `/portal/` access or Google Sign-In, use an HTTPS tunnel (e.g., Cloudflare Tunnel) restricted to `/portal/` and `/api/portal/*` ([docs/GOOGLE-SIGNIN.md](docs/GOOGLE-SIGNIN.md)).
+- [ ] **Enforce Standard Windows accounts:** Customer PCs must sign in to the non-admin `Customer` account (`-SetupCustomer`).
+- [ ] **Verify zero external CDNs:** Confirm `server/wwwroot/` and `client/Ui/wwwroot/` load 100% offline with zero external script/font links.
+- [ ] **Enable pre-shift backups:** Take a SQLite Hot Backup from **Shift Audit** before closing daily registers.
+- [ ] **Run pre-publish check:** `powershell -ExecutionPolicy Bypass -File tools/pre-publish-check.ps1`
+
+---
+
+## Project Layout
+
+```text
+server/             ASP.NET Core 8 server, SQLite WAL models, billing engine, CafeServices, wwwroot
+frontend/           Counter OS React + TypeScript + Tailwind v4 + GSAP web dashboard
+frontend-client/    Kiosk Launcher & Lock Screen React UI (compiled into client/Ui/wwwroot)
+client/             WPF + WebView2 customer kiosk client (Core, Security, Ui, Native)
+scripts/            Post-session cleanup (Reset-Session.ps1 & reset-session.config.json)
+installer/          Server/Client PowerShell installers, uninstaller, and Terminate.bat
+tests/Server.Tests/ xUnit tests for pricing, billing, vouchers, orders, transfers, schema upgrades
+docs/               Architecture, design decisions, Google Sign-In, printing/VNC, screenshots
+```
+
+## Documentation & License
+
+- [Architecture](docs/ARCHITECTURE.md) | [Design Decisions](docs/DECISIONS.md) | [Google Sign-In](docs/GOOGLE-SIGNIN.md) | [Remote Desktop & Printing](docs/REMOTE-AND-PRINTING.md)
+- [Security](SECURITY.md) | [Roadmap](ROADMAP.md) | [Changelog](CHANGELOG.md) | [Contributing](CONTRIBUTING.md)
+- Licensed under the **MIT License** — see [LICENSE](LICENSE).

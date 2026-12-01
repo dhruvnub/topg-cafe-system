@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Xunit;
-namespace MAGNOS.Server.Tests;
+namespace TopG.Server.Tests;
 
 // The money-critical part: what a customer is charged when a session ends.
 public class BillingTests
