@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
   <img src="server/wwwroot/assets/topg_logo.png" alt="Top G Gaming Cafe OS" width="128" />
   <h1>Top G Gaming Cafe OS</h1>
   <p><strong>Offline-first, self-hosted operating system for esports arenas, gaming cafes, and console lounges.</strong></p>
